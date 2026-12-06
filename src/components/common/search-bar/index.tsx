@@ -5,6 +5,8 @@ import { useMemo, useRef, useState } from "react"
 import pinyin from "@shared/pinyin.json"
 import { OverlayScrollbar } from "../overlay-scrollbar"
 import { CardWrapper } from "~/components/column/card"
+import { focusSourcesAtom } from "~/atoms"
+import { newsEmbed } from "~/utils/embed"
 
 import "./cmdk.css"
 
@@ -38,6 +40,7 @@ function groupByColumn(items: SourceItemProps[]) {
 
 export function SearchBar() {
   const { opened, toggle } = useSearchBar()
+  const focusedSources = useAtomValue(focusSourcesAtom)
   const sourceItems = useMemo(
     () =>
       groupByColumn(typeSafeObjectEntries(sources)
@@ -73,22 +76,30 @@ export function SearchBar() {
     <Command.Dialog
       open={opened}
       onOpenChange={toggle}
-      value={value}
+      label="选择新闻源"
+      contentClassName={newsEmbed.embedded ? "news-source-picker" : undefined}
+      overlayClassName={newsEmbed.embedded ? "news-source-overlay" : undefined}
+      value={newsEmbed.embedded ? undefined : value}
       onValueChange={(v) => {
-        if (v in sources) {
+        if (!newsEmbed.embedded && v in sources) {
           setValue(v as SourceID)
         }
       }}
     >
-      <Command.Input
-        ref={inputRef}
-        autoFocus
-        placeholder="搜索你想要的"
-      />
-      <div className="md:flex pt-2">
-        <OverlayScrollbar defer className="overflow-y-auto md:min-w-275px">
-          <Command.List>
-            <Command.Empty> 没有找到，可以前往 Github 提 issue </Command.Empty>
+      {newsEmbed.embedded
+        ? (
+            <div className="news-source-toolbar">
+              <span className="i-ph-magnifying-glass" aria-hidden="true" />
+              <Command.Input ref={inputRef} autoFocus aria-label="搜索新闻源" placeholder="搜索新闻源 / 拼音" />
+              <span className="news-source-count" aria-live="polite">已关注 {focusedSources.length}</span>
+              <button type="button" aria-label="关闭新闻源选择" onClick={() => toggle(false)}><span className="i-ph-x" aria-hidden="true" /></button>
+            </div>
+          )
+        : <Command.Input ref={inputRef} autoFocus placeholder="搜索你想要的" />}
+      <div className={newsEmbed.embedded ? "news-source-body" : "md:flex pt-2"}>
+        <OverlayScrollbar defer className={newsEmbed.embedded ? "news-source-scroll" : "overflow-y-auto md:min-w-275px"}>
+          <Command.List label="新闻源">
+            <Command.Empty>{newsEmbed.embedded ? "没有匹配的新闻源" : "没有找到，可以前往 Github 提 issue"}</Command.Empty>
             {
               sourceItems.map(({ column, sources }) => (
                 <Command.Group heading={column} key={column}>
@@ -101,9 +112,9 @@ export function SearchBar() {
             }
           </Command.List>
         </OverlayScrollbar>
-        <div className="flex-1 pt-2 px-4 min-w-350px max-md:hidden">
+        {!newsEmbed.embedded && <div className="flex-1 pt-2 px-4 min-w-350px max-md:hidden">
           <CardWrapper id={value} />
-        </div>
+        </div>}
       </div>
     </Command.Dialog>
   )
@@ -117,20 +128,27 @@ function SourceItem({ item }: {
     <Command.Item
       keywords={[item.name, item.title ?? "", item.pinyin]}
       value={item.id}
-      className="flex justify-between items-center p-2"
+      className={newsEmbed.embedded ? "news-source-option" : "flex justify-between items-center p-2"}
+      aria-label={newsEmbed.embedded ? `${isFocused ? "取消关注" : "关注"}${item.name}${item.title ? ` ${item.title}` : ""}` : undefined}
+      data-focused={isFocused}
       onSelect={toggleFocus}
     >
-      <span className="flex gap-2 items-center">
+      <span className={newsEmbed.embedded ? "news-source-name" : "flex gap-2 items-center"}>
         <span
           className={$("w-4 h-4 rounded-md bg-cover")}
           style={{
             backgroundImage: `url(/icons/${item.id.split("-")[0]}.png)`,
           }}
         />
-        <span>{item.name}</span>
-        <span className="text-xs text-neutral-400/80 self-end mb-3px">{item.title}</span>
+        <span className={newsEmbed.embedded ? "news-source-label" : undefined}>
+          <span>{item.name}</span>
+          {newsEmbed.embedded && item.title && <span className="news-source-subtitle">{item.title}</span>}
+        </span>
+        {!newsEmbed.embedded && <span className="text-xs text-neutral-400/80 self-end mb-3px">{item.title}</span>}
       </span>
-      <span className={$(isFocused ? "i-ph-star-fill" : "i-ph-star-duotone", "bg-primary op-40")}></span>
+      {newsEmbed.embedded
+        ? <span className="news-source-follow" aria-hidden="true"><span className={isFocused ? "i-ph-star-fill" : "i-ph-star-duotone"} /><span>{isFocused ? "已关注" : "关注"}</span></span>
+        : <span className={$(isFocused ? "i-ph-star-fill" : "i-ph-star-duotone", "bg-primary op-40")} />}
     </Command.Item>
   )
 }

@@ -33,6 +33,7 @@ export const CardWrapper = forwardRef<HTMLElement, ItemsProps>(({ id, isDragging
   return (
     <div
       ref={ref}
+      data-news-pending={!inView}
       className={$(
         "news-card flex flex-col h-500px rounded-2xl p-4 cursor-default",
         // "backdrop-blur-5",
