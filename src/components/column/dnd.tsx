@@ -34,6 +34,7 @@ export function Dnd() {
     <DndWrapper items={items} setItems={setItems} isSingleColumn={isMobile}>
       <OverlayScrollbar defer className="overflow-x-auto">
         <motion.ol
+          data-news-grid
           className={isMobile
             ? "flex px-2 gap-6 pb-4 scroll-smooth"
             : "grid w-full gap-6"}

@@ -27,15 +27,19 @@ export function useLogin() {
   const userInfo = useAtomValue(userAtom)
   const jwt = useAtomValue(jwtAtom)
   const enableLogin = useAtomValue(enableLoginAtom)
+  const setJwt = useSetAtom(jwtAtom)
+  const setUser = useSetAtom(userAtom)
 
   const login = useCallback(() => {
-    window.location.href = enableLogin.url || "/api/login"
+    const url = enableLogin.url || "/api/login"
+    if (window.parent !== window) window.open(url, "_blank", "noopener,noreferrer")
+    else window.location.href = url
   }, [enableLogin])
 
   const logout = useCallback(() => {
-    window.localStorage.clear()
-    window.location.reload()
-  }, [])
+    setJwt("")
+    setUser({})
+  }, [setJwt, setUser])
 
   return {
     loggedIn: !!jwt,

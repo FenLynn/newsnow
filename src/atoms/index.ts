@@ -1,5 +1,7 @@
 import type { FixedColumnID, SourceID } from "@shared/types"
 import type { Update } from "./types"
+export const newsActiveAtom = atom(document.visibilityState !== "hidden")
+export const newsSearchAtom = atom("")
 
 export const focusSourcesAtom = atom((get) => {
   return get(primitiveMetadataAtom).data.focus

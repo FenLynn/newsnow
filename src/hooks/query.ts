@@ -19,13 +19,16 @@ export function useUpdateQuery() {
 
 export function useEntireQuery(items: SourceID[]) {
   const update = useUpdateQuery()
+  const active = useAtomValue(newsActiveAtom)
   useQuery({
+    enabled: active,
     // sort in place
     queryKey: ["entire", [...items].sort()],
-    queryFn: async ({ queryKey }) => {
+    queryFn: async ({ queryKey, signal }) => {
       const sources = queryKey[1]
       if (sources.length === 0) return null
       const res: SourceResponse[] | undefined = await myFetch("/s/entire", {
+        signal,
         method: "POST",
         body: {
           sources,
@@ -49,5 +52,7 @@ export function useEntireQuery(items: SourceID[]) {
     },
     staleTime: 1000 * 60 * 3,
     retry: false,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
   })
 }

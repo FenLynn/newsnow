@@ -39,13 +39,17 @@ function Refresh() {
     <button
       type="button"
       title="Refresh"
+      aria-label="刷新当前新闻"
+      disabled={!!isFetching}
       className={$("i-ph:arrow-counter-clockwise-duotone btn", isFetching && "animate-spin i-ph:circle-dashed-duotone")}
       onClick={refreshAll}
     />
   )
 }
 
-export function Header() {
+export function Header({ embedded = false }: { embedded?: boolean }) {
+  const [query, setQuery] = useAtom(newsSearchAtom)
+  if (embedded) return <><NavBar embedded /><div className="news-toolbar-actions"><label className="news-search"><span className="i-ph:magnifying-glass" /><input type="search" aria-label="搜索当前新闻" placeholder="搜索标题、来源" value={query} onChange={event => setQuery(event.target.value)} />{query && <button type="button" aria-label="清除搜索" onClick={() => setQuery("")}>×</button>}</label><Refresh /><Menu /></div></>
   return (
     <>
       <span className="flex justify-self-start">

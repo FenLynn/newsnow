@@ -41,6 +41,15 @@ export const myFetch = $fetch.create({
   timeout: 15000,
   retry: 0,
   baseURL: "/api",
+  onResponse({ response }) {
+    if ((response.headers.get("content-type") || "").includes("text/html")) {
+      window.dispatchEvent(new Event("newsnow:access-required"))
+      throw Object.assign(new Error("需要在新窗口完成站点验证"), { code: "ACCESS_REQUIRED" })
+    }
+  },
+  onResponseError({ response }) {
+    if (response.status === 401 && !String(response._data?.message || "").includes("JWT")) window.dispatchEvent(new Event("newsnow:access-required"))
+  },
 })
 
 export function isiOS() {

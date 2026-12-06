@@ -2,6 +2,13 @@ import ReactDOM from "react-dom/client"
 import { RouterProvider, createRouter } from "@tanstack/react-router"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { routeTree } from "./routeTree.gen"
+import { newsEmbed } from "./utils/embed"
+import "./styles/embed.css"
+
+if (newsEmbed.embedded) {
+  document.documentElement.dataset.newsEmbed = "true"
+  document.documentElement.classList.remove("dark")
+}
 
 const queryClient = new QueryClient()
 

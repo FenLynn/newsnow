@@ -3,6 +3,7 @@ import { useDebounce, useMount } from "react-use"
 import { useLogin } from "./useLogin"
 import { useToast } from "./useToast"
 import { safeParseString } from "~/utils"
+import { syncFailureKind } from "@shared/session"
 
 async function uploadMetadata(metadata: PrimitiveMetadata) {
   const jwt = safeParseString(localStorage.getItem("jwt"))
@@ -47,8 +48,9 @@ export function useSync() {
       try {
         await uploadMetadata(primitiveMetadata)
       } catch (e: any) {
-        if (e.statusCode !== 506) {
-          toaster("身份校验失败，无法同步，请重新登录", {
+        const kind = syncFailureKind(e)
+        if (kind === "unauthorized") {
+          toaster("账号登录已过期，本地关注和排序已保留", {
             type: "error",
             action: {
               label: "登录",
@@ -56,6 +58,8 @@ export function useSync() {
             },
           })
           logout()
+        } else if (kind === "network") {
+          toaster("暂时无法同步，本地修改已保留", { type: "warning" })
         }
       }
     }
@@ -72,8 +76,9 @@ export function useSync() {
           setPrimitiveMetadata(preprocessMetadata(metadata))
         }
       } catch (e: any) {
-        if (e.statusCode !== 506) {
-          toaster("身份校验失败，无法同步，请重新登录", {
+        const kind = syncFailureKind(e)
+        if (kind === "unauthorized") {
+          toaster("账号登录已过期，本地关注和排序已保留", {
             type: "error",
             action: {
               label: "登录",
@@ -81,6 +86,8 @@ export function useSync() {
             },
           })
           logout()
+        } else if (kind === "network") {
+          toaster("暂时无法同步，继续使用本地内容", { type: "warning" })
         }
       }
     }

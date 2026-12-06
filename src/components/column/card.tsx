@@ -5,6 +5,7 @@ import { useWindowSize } from "react-use"
 import { forwardRef, useImperativeHandle } from "react"
 import { OverlayScrollbar } from "../common/overlay-scrollbar"
 import { safeParseString } from "~/utils"
+import { sourceStatus } from "@shared/session"
 
 export interface ItemsProps extends React.HTMLAttributes<HTMLDivElement> {
   id: SourceID
@@ -33,7 +34,7 @@ export const CardWrapper = forwardRef<HTMLElement, ItemsProps>(({ id, isDragging
     <div
       ref={ref}
       className={$(
-        "flex flex-col h-500px rounded-2xl p-4 cursor-default",
+        "news-card flex flex-col h-500px rounded-2xl p-4 cursor-default",
         // "backdrop-blur-5",
         "transition-opacity-300",
         isDragging && "op-50",
@@ -52,9 +53,12 @@ export const CardWrapper = forwardRef<HTMLElement, ItemsProps>(({ id, isDragging
 
 function NewsCard({ id, setHandleRef }: NewsCardProps) {
   const { refresh } = useRefetch()
+  const active = useAtomValue(newsActiveAtom)
+  const search = useAtomValue(newsSearchAtom).trim().toLocaleLowerCase()
   const { data, isFetching, isError } = useQuery({
+    enabled: active,
     queryKey: ["source", id],
-    queryFn: async ({ queryKey }) => {
+    queryFn: async ({ queryKey, signal }) => {
       const id = queryKey[1] as SourceID
       let url = `/s?id=${id}`
       const headers: Record<string, any> = {}
@@ -71,6 +75,7 @@ function NewsCard({ id, setHandleRef }: NewsCardProps) {
 
       const response: SourceResponse = await myFetch(url, {
         headers,
+        signal,
       })
 
       function diff() {
@@ -103,10 +108,12 @@ function NewsCard({ id, setHandleRef }: NewsCardProps) {
   })
 
   const { isFocused, toggleFocus } = useFocusWith(id)
+  const matchesSource = `${sources[id].name} ${sources[id].title || ""}`.toLocaleLowerCase().includes(search)
+  const items = !search || matchesSource ? data?.items || [] : (data?.items || []).filter(item => item.title.toLocaleLowerCase().includes(search))
 
   return (
     <>
-      <div className={$("flex justify-between mx-2 mt-0 mb-2 items-center")}>
+      <div className={$("news-card-header flex justify-between mx-2 mt-0 mb-2 items-center")}>
         <div className="flex gap-2 items-center">
           <a
             className={$("w-8 h-8 rounded-full bg-cover")}
@@ -127,18 +134,22 @@ function NewsCard({ id, setHandleRef }: NewsCardProps) {
               </span>
               {sources[id]?.title && <span className={$("text-sm", `color-${sources[id].color} bg-base op-80 bg-op-50! px-1 rounded`)}>{sources[id].title}</span>}
             </span>
-            <span className="text-xs op-70"><UpdatedTime isError={isError} updatedTime={data?.updatedTime} /></span>
+            <span className="news-source-time text-xs op-70" role="status"><UpdatedTime isError={isError} hasItems={!!data?.items?.length} updatedTime={data?.updatedTime} /></span>
           </span>
         </div>
         <div className={$("flex gap-2 text-lg", `color-${sources[id].color}`)}>
           <button
             type="button"
             className={$("btn i-ph:arrow-counter-clockwise-duotone", isFetching && "animate-spin i-ph:circle-dashed-duotone")}
+            aria-label={`刷新${sources[id].name}`}
+            disabled={isFetching}
             onClick={() => refresh(id)}
           />
           <button
             type="button"
             className={$("btn", isFocused ? "i-ph:star-fill" : "i-ph:star-duotone")}
+            aria-label={`${isFocused ? "取消关注" : "关注"}${sources[id].name}`}
+            aria-pressed={isFocused}
             onClick={toggleFocus}
           />
           {/* firefox cannot drag a button */}
@@ -153,8 +164,7 @@ function NewsCard({ id, setHandleRef }: NewsCardProps) {
 
       <OverlayScrollbar
         className={$([
-          "h-full p-2 overflow-y-auto rounded-2xl bg-base bg-op-70!",
-          isFetching && `animate-pulse`,
+          "news-card-content h-full p-2 overflow-y-auto rounded-2xl bg-base bg-op-70!",
           `sprinkle-${sources[id].color}`,
         ])}
         options={{
@@ -162,19 +172,18 @@ function NewsCard({ id, setHandleRef }: NewsCardProps) {
         }}
         defer
       >
-        <div className={$("transition-opacity-500", isFetching && "op-20")}>
-          {!!data?.items?.length && (sources[id].type === "hottest" ? <NewsListHot items={data.items} /> : <NewsListTimeLine items={data.items} />)}
+        <div aria-busy={isFetching}>
+          {!!items.length && (sources[id].type === "hottest" ? <NewsListHot items={items} /> : <NewsListTimeLine items={items} />)}
+          {!items.length && <p className="news-empty">{search ? "当前来源没有匹配的新闻" : isError ? "暂时无法获取此来源" : isFetching ? "正在读取新闻…" : "暂无新闻"}{!search && isError && <button type="button" onClick={() => refresh(id)}>重试</button>}</p>}
         </div>
       </OverlayScrollbar>
     </>
   )
 }
 
-function UpdatedTime({ isError, updatedTime }: { updatedTime: any, isError: boolean }) {
+function UpdatedTime({ isError, hasItems, updatedTime }: { updatedTime: any, isError: boolean, hasItems: boolean }) {
   const relativeTime = useRelativeTime(updatedTime ?? "")
-  if (relativeTime) return `${relativeTime}更新`
-  if (isError) return "获取失败"
-  return "加载中..."
+  return sourceStatus(isError, hasItems, relativeTime)
 }
 
 function DiffNumber({ diff }: { diff: number }) {
@@ -235,6 +244,7 @@ function NewsListHot({ items }: { items: NewsItem[] }) {
           href={width < 768 ? item.mobileUrl || item.url : item.url}
           target="_blank"
           key={item.id}
+          rel="noopener noreferrer"
           title={item.extra?.hover}
           className={$(
             "flex gap-2 items-center items-stretch relative cursor-pointer [&_*]:cursor-pointer transition-all",

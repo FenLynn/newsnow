@@ -12,7 +12,7 @@ interface SourceItemProps {
   id: SourceID
   name: string
   title?: string
-  column: any
+  column: string
   pinyin: string
 }
 

@@ -20,7 +20,7 @@ export function Toast() {
         width: WIDTH,
         left: center,
       }}
-      className="absolute top-4 z-99 flex flex-col gap-2"
+      className="news-toast-stack absolute top-4 z-99 flex flex-col gap-2"
     >
       {
         toastItems.map(k => <Item key={k.id} info={k} />)
@@ -45,7 +45,7 @@ function Item({ info }: { info: ToastItem }) {
       info.onDismiss?.()
     }
   }, [info, setToastItems])
-  const timer = useRef<Timer>()
+  const timer = useRef<Timer | undefined>(undefined)
 
   useMount(() => {
     timer.current = new Timer(() => {
