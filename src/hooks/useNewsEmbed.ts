@@ -5,6 +5,21 @@ export function useNewsEmbed() {
   const client = useQueryClient()
   const [active, setActive] = useAtom(newsActiveAtom)
   useEffect(() => {
+    // A previously installed standalone PWA can also control this iframe.
+    // Check its existing worker once; embedded visits do not install a PWA.
+    if (!newsEmbed.embedded || !navigator.serviceWorker?.controller) return
+    const workers = navigator.serviceWorker
+    let reloaded = false
+    const updated = () => {
+      if (reloaded) return
+      reloaded = true
+      window.location.reload()
+    }
+    workers.addEventListener("controllerchange", updated)
+    void workers.getRegistration().then(registration => registration?.update()).catch(() => {})
+    return () => workers.removeEventListener("controllerchange", updated)
+  }, [])
+  useEffect(() => {
     let parentVisible = true
     const visibility = () => setActive(parentVisible && document.visibilityState !== "hidden")
     const message = (event: MessageEvent) => {
