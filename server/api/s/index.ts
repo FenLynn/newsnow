@@ -30,7 +30,7 @@ export default defineEventHandler(async (event): Promise<SourceResponse> => {
           return {
             status: "success",
             id,
-            updatedTime: now,
+            updatedTime: cache.updated,
             items: cache.items,
           }
         }
