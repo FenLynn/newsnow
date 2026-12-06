@@ -11,13 +11,15 @@
 
 Dashboard 在 15 秒未收到就绪消息，或收到 API 验证要求时，展示“打开验证／重试”。打开新闻自己的顶层窗口完成 Access，新闻启动后发出固定 `auth-complete` 消息，Dashboard 验证 origin 与窗口引用后只重载新闻 iframe。消息不包含 Cookie、JWT、用户资料；不取消 Access，不转发后台凭据。
 
-## 推荐的 Access 配置
+## 现有 Access 配置
 
-同一 Cloudflare 账号不会让两个 Pages 自动同源。现有两个自定义域名是 same-site，但其 Access 登录重定向使用另一站点，iframe 仍可能受限。
+Dashboard 与新闻已经由同一个泛域名 Access 应用管理，保留现有应用和策略，不需要合并应用或重新分组。
 
-若两站本来面向同一用户和相同访问规则，可将 `660415.xyz` 和 `newsnow.660415.xyz` 作为同一个 self-hosted Access 应用的**明确域名**，核对并保留现有 Allow/Require/Exclude、MFA 和会话时长，再开启 Advanced settings → Cookie settings → Eager redirect cookie。在顶层登录时为两个明确域名建立 Cookie。不要扩大到整个通配符域名，也不要用 Bypass 代替。
+同一应用不代表两个 Pages 同源。新闻子域缺少有效会话时，iframe 中的跨站登录跳转仍可能受限；应通过实际请求区分会话过期、API 错误与旧前端缓存，使用顶层验证恢复，不用 Bypass 代替鉴权。
 
-如果两站访问策略不同，应保留独立应用，使用顶层验证恢复。不要直接合并策略。
+## 默认频道
+
+Dashboard 新闻入口与新闻站根路径都默认打开“关注”。没有关注源时显示选择新闻源入口，不再自动跳到“最热”。明确访问 `/c/hottest` 等频道仍保持原选择；关注内容与排序沿用现有 metadata，不新增请求或存储。
 
 ## “同账号 Pages 内联”
 
