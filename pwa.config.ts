@@ -37,6 +37,9 @@ const pwaOption: Partial<VitePWAOptions> = {
   },
   workbox: {
     navigateFallbackDenylist: [/^\/api/],
+    skipWaiting: true,
+    clientsClaim: true,
+    cleanupOutdatedCaches: true,
   },
   devOptions: {
     enabled: process.env.SW_DEV === "true",
